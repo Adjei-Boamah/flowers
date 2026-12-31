@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>emmakin</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 60px;
+    background: #14213d;
+    color: white;
+    font-family: sans-serif;
+    text-align: center;
+  }
+
+  img { width: 140px; height: 140px; }
+  p   { margin-top: 30px; }
+
+  /* STEP 1: describe each movement with @keyframes */
+
+  @keyframes float {
+    0%   { transform: translateY(0); }
+    50%  { transform: translateY(-30px); }
+    100% { transform: translateY(0); }
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+  }
+
+  @keyframes pulse {
+    from { transform: scale(1);   opacity: 0.6; }
+    to   { transform: scale(1.2); opacity: 1; }
+  }
+
+  /* STEP 2: attach a movement to an image
+     animation: name  duration  speed-curve  repeat  direction */
+
+  .float { animation: float 3s ease-in-out infinite; }
+  .spin  { animation: spin 6s linear infinite; }
+  .pulse { animation: pulse 1s ease-in-out infinite alternate; }
+
+  /* Extra: pause an image while the mouse is over it */
+  img:hover { animation-play-state: paused; }
+
+  /* Turn movement off for people who ask their device for less motion */
+  @media (prefers-reduced-motion: reduce) {
+    img { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- To use your own picture, change src to its file name, like src="cat.png" -->
+
+  <div>
+    <img class="float" alt="Balloon" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 72 Q42 84 50 98' stroke='white' stroke-width='2' fill='none'/%3E%3Cellipse cx='50' cy='38' rx='28' ry='34' fill='%23ef476f'/%3E%3Cpath d='M50 70 L44 78 L56 78 Z' fill='%23ef476f'/%3E%3C/svg%3E">
+    <p>float</p>
+  </div>
+
+  <div>
+    <img class="spin" alt="Flower" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%23ffd166'%3E%3Ccircle cx='50' cy='22' r='18'/%3E%3Ccircle cx='77' cy='41' r='18'/%3E%3Ccircle cx='66' cy='73' r='18'/%3E%3Ccircle cx='34' cy='73' r='18'/%3E%3Ccircle cx='23' cy='41' r='18'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='15' fill='%23f77f00'/%3E%3C/svg%3E">
+    <p>spin</p>
+  </div>
+
+  <div>
+    <img class="pulse" alt="Heart" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 86 C10 56 10 20 32 20 C42 20 48 27 50 34 C52 27 58 20 68 20 C90 20 90 56 50 86 Z' fill='%2306d6a0'/%3E%3C/svg%3E">
+    <p>pulse</p>
+  </div>
+
+</body>
+</html>
