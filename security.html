@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Password key board</title>
+<meta name="claude:search" content="A small password manager. It generates a random password for each site, saves it encrypted in the browser behind a master password, refuses duplicate sites and repeated passwords, and shows whether and when each password was used. Purple header with a generator, and a searchable list below on black, with gold and violet accents. Also called a password vault or password generator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;750&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0c0712;--ink:#f6effd;--dim:#bba8d0;--line:#41295e;--purple:#4a1a82;--deep:#150a22;--gold:#f2c14a;--violet:#b78cff;--bad:#ff9db4}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(16px,calc(50vw - 560px))}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:0;font-weight:750}h2{font-size:24px;line-height:1.15;margin:0}p{margin:0;max-width:65ch}
+label{display:grid;gap:5px;font-weight:600;font-size:15px}
+input:not([type=checkbox],[type=range]),select{font:16px Archivo,system-ui,sans-serif;height:46px;padding:0 13px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+button,.btn{font:600 15px Archivo,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid currentColor;background:none;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button.main{background:var(--gold);color:#1c0d00;border-color:var(--gold)}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.mono{font-family:"JetBrains Mono",ui-monospace,monospace!important;overflow-wrap:anywhere}
+.err{color:var(--bad);font-weight:600}.dim{color:var(--dim)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{background:var(--purple);color:#fff}header .err{color:#ffdb80}
+.top{justify-content:space-between;margin-bottom:24px}
+#gate{max-width:520px;display:grid;gap:16px}#gate form{display:grid;gap:14px}
+header input:not([type=checkbox],[type=range]){border-color:transparent;background:#fff;color:#1a0b2b;color-scheme:light}
+.link{border:0;text-decoration:underline;padding:0}
+#maker{display:grid;gap:18px}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px}
+.tag{background:var(--deep);border-radius:14px;padding:16px 18px;display:grid;gap:12px}
+#pw{font-size:clamp(19px,3.4vw,30px)!important;height:64px!important;background:none!important;color:#fff!important;padding:0!important;border:0!important;border-bottom:2px solid var(--gold)!important;border-radius:0!important}
+.opts label{display:flex;align-items:center;gap:8px;font-weight:400;min-height:44px}.opts{gap:4px 20px}input[type=checkbox]{width:20px;height:20px}input[type=range]{width:150px}input{accent-color:var(--gold)}
+</style>
+<header class="band">
+<div class="row top"><h1>Password key board</h1><button id="lock" hidden>Lock</button></div>
+<section id="gate">
+<p id="gateText">Opening…</p>
+<form id="gateForm" hidden>
+<label>Master password<input id="master" type="password" autocomplete="off"></label>
+<label id="againL">Type it again<input id="again" type="password" autocomplete="off"></label>
+<p class="err" id="gateErr" role="alert"></p>
+<div class="row"><button class="main" id="gateBtn"></button></div>
+</form>
+<div class="row"><button class="link" id="restore">Restore from a backup file</button><button class="link" id="wipe">Forgot it? Start over</button></div>
+<div id="wipeAsk" hidden><p style="margin-bottom:10px">This deletes every password saved in this browser. Only a backup file can bring them back.</p><div class="row"><button id="wipeYes">Delete everything</button><button class="main" id="wipeNo">Keep my passwords</button></div></div>
+<input id="file" type="file" accept=".json,.txt" hidden>
+</section>
+<form id="maker" hidden>
+<div class="two">
+<label>Site, or several separated by commas<input id="site" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="example.com, shop.example"></label>
+<label>Username or email (optional)<input id="user" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+</div>
+<div class="tag">
+<input id="pw" class="mono" aria-label="Password to save" autocomplete="off" autocapitalize="none" spellcheck="false">
+<p id="pwNote" aria-live="polite"></p>
+<div class="row opts"><label><input id="len" type="range" min="10" max="40" value="20"><span><span id="lenN">20</span> characters</span></label>
+<label><input id="oU" type="checkbox" checked>Capitals</label><label><input id="oD" type="checkbox" checked>Digits</label><label><input id="oS" type="checkbox" checked>Symbols</label><label><input id="oL" type="checkbox" checked>Skip look-alikes (l, 1, O, 0)</label></div>
+</div>
+<p class="err" id="makeErr" role="alert"></p>
+<div class="row"><button class="main" id="save">Save password</button><button type="button" id="again2">Generate another</button></div>
+</form>
+</header>
+
+<style>
+#list{display:grid;gap:18px}.tools{justify-content:space-between}.tools>div{flex:1 1 220px}
+.seg button[aria-pressed=true]{background:var(--purple);color:#fff;border-color:var(--purple)}
+ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+#rows li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.5fr) minmax(0,1fr) auto;gap:6px 18px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+li a,li b{font-size:18px;font-weight:600;color:var(--violet);overflow-wrap:anywhere}li small{display:block;font-size:14px;color:var(--dim);overflow-wrap:anywhere}
+.st{display:inline-block;font-weight:600;font-size:14px;padding:3px 10px;border-radius:20px;border:1px dashed var(--dim)}.st.y{background:var(--gold);color:#1c0d00;border:1px solid var(--gold)}
+@media(max-width:820px){#rows li{grid-template-columns:minmax(0,1fr)}}
+#bak{padding:16px 18px;border:1px solid var(--line);border-radius:12px;justify-content:space-between}#bak p{flex:1 1 280px}
+dialog{border:1px solid var(--violet);border-radius:14px;padding:22px;width:min(520px,calc(100vw - 24px));background:var(--bg);color:var(--ink)}dialog::backdrop{background:#000a}dialog form{display:grid;gap:14px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);background:#2b1149;color:#fff;border:1px solid var(--violet);border-radius:12px;padding:8px 10px 8px 16px;display:flex;gap:14px;align-items:center;z-index:5}
+</style>
+<main class="band" id="list" hidden>
+<div class="row"><h2 id="count"></h2></div>
+<div class="row tools"><div><input id="q" type="search" placeholder="Search sites and usernames" aria-label="Search"></div>
+<span class="row seg" id="seg"><button data-f="all" aria-pressed="true">All</button><button data-f="new" aria-pressed="false">Not used yet</button><button data-f="used" aria-pressed="false">Used</button></span></div>
+<p class="err" id="saveErr" role="alert"></p>
+<ul id="rows"></ul>
+<div class="row" id="bak"><p id="bakText"></p><button id="backup">Save backup file</button></div>
+<p class="dim" style="font-size:14px">Copying a password counts as using it. This page can’t see whether you signed in on the site itself.</p>
+</main>
+
+<dialog id="dlg"><form id="ed">
+<h2>Edit password</h2>
+<label>Site<input id="eSite" autocomplete="off"></label><label>Username or email<input id="eUser" autocomplete="off"></label>
+<label>Password<input id="ePw" class="mono" autocomplete="off" spellcheck="false"></label>
+<div class="row"><button type="button" id="eGen">Generate a new one</button></div>
+<div><b id="eUse"></b><div id="eLog" class="dim"></div><button type="button" class="link" id="eMark"></button></div>
+<p class="err" id="eErr" role="alert"></p>
+<div class="row"><button class="main">Save changes</button><button type="button" id="eNo">Cancel</button><button type="button" id="eDel" style="margin-left:auto;color:var(--bad)">Delete</button></div>
+</form></dialog>
+<div id="toast" role="status" hidden><span id="tMsg"></span><button id="tUndo">Undo</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='keyboard-vault-v1',ITER=600000,enc=new TextEncoder(),dec=new TextDecoder();
+const b64=u=>{let s='';for(const b of new Uint8Array(u))s+=String.fromCharCode(b);return btoa(s)},un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let D=null,key=null,salt=null,env=null,filter='all',editing=null,editMarks=null,shown=new Set(),mine=false,idle,tt,undoFn,downloads=null,queue=Promise.resolve(),hasBackup=true;
+const read=()=>{try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}};
+
+/* encryption: the master password is never stored */
+async function derive(pass,s,it){const k=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:s,iterations:it},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function seal(d,k,s){const iv=crypto.getRandomValues(new Uint8Array(12));return{app:'password-key-board',v:1,iter:ITER,salt:b64(s),iv:b64(iv),data:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,enc.encode(JSON.stringify(d))))}}
+const open=async(e,k)=>JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(e.iv)},k,un64(e.data))));
+const valid=e=>e&&e.app==='password-key-board'&&e.iter===ITER&&['salt','iv','data'].every(x=>typeof e[x]==='string');
+function persist(){const d=D,k=key,s=salt;return queue=queue.then(async()=>{try{const e=await seal(d,k,s);localStorage.setItem(KEY,JSON.stringify(e));if(k===key)env=e;$('saveErr').textContent=''}
+ catch{$('saveErr').textContent='This browser refused to save your last change. Save a backup file now, before you close the page.'}})}
+function change(next,dirty=1){D={...next,dirty:(next.dirty||0)+dirty};draw();return persist()}
+
+/* generator: unbiased, and never repeats a password held now or before */
+const pick=n=>{const m=Math.floor(2**32/n)*n,a=new Uint32Array(1);do crypto.getRandomValues(a);while(a[0]>=m);return a[0]%n};
+function sets(){const f=s=>$('oL').checked?s.replace(/[lI1O0o|]/g,''):s;return['abcdefghijklmnopqrstuvwxyz',$('oU').checked&&'ABCDEFGHIJKLMNOPQRSTUVWXYZ',$('oD').checked&&'0123456789',$('oS').checked&&'!@#$%^&*-_=+?'].filter(Boolean).map(f)}
+const holder=(p,skip)=>D.items.find(x=>x.pw===p&&x.id!==skip),retired=p=>D.old.includes(p);
+function make(taken=[]){const g=sets(),all=g.join(''),n=+$('len').value;let p;do{p='';for(let i=0;i<n;i++)p+=all[pick(all.length)]}while(!g.every(s=>[...p].some(c=>s.includes(c)))||holder(p)||retired(p)||taken.includes(p));return p}
+const pwErr=(p,skip)=>{if(!p)return'Enter or generate a password.';const h=holder(p,skip);if(h)return`That password is already used for ${h.site}. Generate another one.`;return retired(p)?'You have had that password before. Generate a new one.':''};
+
+/* one entry per site and username */
+const clean=s=>s.trim().toLowerCase().replace(/^[a-z]+:\/\//,'').replace(/^[^/@]*@/,'').replace(/[/?#].*$/,'').replace(/:\d+$/,'').replace(/^www\./,'').replace(/\.$/,'');
+const same=(a,b)=>a===b||(!a.includes('.')&&b.split('.')[0]===a)||(!b.includes('.')&&a.split('.')[0]===b);
+const twin=(s,u,skip,L=D.items)=>L.find(x=>x.id!==skip&&same(x.site,s)&&x.user.toLowerCase()===u.toLowerCase());
+const names=()=>$('site').value.split(/[,\n]/).map(clean).filter(Boolean);
+const when=t=>new Date(t).toLocaleString([],{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}),times=n=>n===1?'once':n===2?'twice':n+' times';
+
+function note(){const many=names().length>1;$('pw').disabled=many;$('again2').disabled=many;$('save').textContent=many?`Save ${names().length} passwords`:'Save password';
+ if(many){$('pw').value='';$('pwNote').textContent='Each site gets its own new password when you save.';return}
+ if(!$('pw').value&&!mine)$('pw').value=make();
+ const e=mine&&pwErr($('pw').value),dup=names()[0]&&twin(names()[0],$('user').value.trim());
+ $('pwNote').textContent=dup?`${dup.site} is already saved${dup.user?' for '+dup.user:''}. Edit it in the list below.`:e||(mine?'Your own password. Not used for any other saved site.':'Random, and different from every password you have saved.')}
+function fresh(){mine=false;$('pw').value=make();note()}
+
+function el(t,o={},...k){const e=Object.assign(document.createElement(t),o);e.append(...k);return e}
+function draw(){if(!D)return;const q=$('q').value.trim().toLowerCase(),n=D.items.length,u=D.items.filter(x=>x.uses.length).length;
+ $('count').textContent=n?`${n} saved, ${u} used`:'Nothing saved yet';
+ const L=D.items.filter(x=>(filter==='all'||(filter==='used')===!!x.uses.length)&&(x.site+' '+x.user).toLowerCase().includes(q)).sort((a,b)=>a.site.localeCompare(b.site)||a.user.localeCompare(b.user));
+ $('rows').replaceChildren(...L.map(x=>{const on=shown.has(x.id),c=x.uses.length;
+  const name=/^[a-z0-9.-]+\.[a-z0-9-]+$/.test(x.site)?el('a',{href:'https://'+x.site,target:'_blank',rel:'noopener noreferrer',textContent:x.site}):el('b',{textContent:x.site});
+  const b=(t,f)=>el('button',{textContent:t,onclick:f,ariaLabel:`${t} ${x.site}`});
+  return el('li',{},el('div',{},name,el('small',{textContent:x.user||'No username'})),el('span',{className:'mono',textContent:on?x.pw:'••••••••••••'}),
+   el('div',{},el('span',{className:'st'+(c?' y':''),textContent:c?'Used '+times(c):'Not used yet'}),el('small',{textContent:c?'Last '+when(x.uses[c-1]):'Saved '+when(x.at)})),
+   el('div',{className:'row'},b('Copy',()=>copy(x.id)),b(on?'Hide':'Show',()=>{on?shown.delete(x.id):shown.add(x.id);draw()}),b('Edit',()=>edit(x.id))))}));
+ if(!L.length)$('rows').append(el('li',{},el('span',{className:'dim',style:'grid-column:1/-1',textContent:n?'No saved password matches.':'Type a site above and save. Its password will appear here.'})));
+ $('bak').hidden=!n;$('bakText').textContent=D.dirty?`${D.dirty} ${D.dirty===1?'change is':'changes are'} not in a backup. Passwords live only in this browser, so clearing its data deletes them.`:'Your backup is up to date. It is encrypted and opens with your master password.'}
+function toast(m,undo){clearTimeout(tt);$('tMsg').textContent=m;undoFn=undo;$('tUndo').hidden=!undo;$('toast').hidden=false;tt=setTimeout(()=>$('toast').hidden=true,9000)}
+$('tUndo').onclick=()=>{$('toast').hidden=true;if(D)undoFn?.()};
+const patch=(id,f)=>({...D,items:D.items.map(x=>x.id===id?f(x):x)});
+
+async function clip(t){try{await navigator.clipboard.writeText(t);return true}catch{}
+ const a=el('textarea',{value:t});document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}
+async function copy(id){const x=D.items.find(y=>y.id===id);if(!await clip(x.pw)){shown.add(id);draw();return toast('Copying was blocked. The password is shown so you can copy it by hand, then mark it used under Edit.')}
+ if(!D)return;const c=x.uses.length,t=Date.now();change(patch(id,y=>({...y,uses:[...y.uses,t]})),0);
+ toast(c?`Copied. Already used ${times(c)} before, last ${when(x.uses[c-1])}.`:`Copied. First use of the ${x.site} password.`,()=>change(patch(id,y=>({...y,uses:y.uses.filter(z=>z!==t)})),0))}
+
+$('maker').onsubmit=async e=>{e.preventDefault();const list=names(),user=$('user').value.trim(),err=$('makeErr');err.textContent='';
+ if(!list.length)return err.textContent='Enter a site first.';
+ const add=[],skip=[];if(list.length===1){const m=pwErr($('pw').value);if(m)return err.textContent=m}
+ for(const s of list){if(twin(s,user,null,[...D.items,...add])){skip.push(s);continue}
+  add.push({id:crypto.randomUUID(),site:s,user,pw:list.length===1?$('pw').value:make(add.map(a=>a.pw)),at:Date.now(),uses:[]})}
+ if(skip.length)err.textContent=`Already saved${user?' for '+user:''}, so not added again: ${[...new Set(skip)].join(', ')}.`;
+ if(!add.length)return;
+ $('site').value='';fresh();await change({...D,items:[...D.items,...add]},add.length);toast(add.length===1?`Saved ${add[0].site}.`:`Saved ${add.length} passwords.`)};
+$('site').oninput=$('user').oninput=()=>{$('makeErr').textContent='';note()};$('pw').oninput=()=>{mine=true;note()};$('again2').onclick=fresh;
+for(const i of['len','oU','oD','oS','oL'])$(i).oninput=()=>{$('lenN').textContent=$('len').value;if(names().length<2)fresh()};
+$('q').oninput=draw;$('seg').onclick=e=>{const f=e.target.dataset.f;if(f){filter=f;for(const b of $('seg').children)b.ariaPressed=String(b===e.target);draw()}};
+
+function logView(){const u=editMarks,n=u.length;$('eUse').textContent=n?'Used '+times(n):'Not used yet';$('eLog').textContent=n?'Latest: '+u.slice(-3).reverse().map(when).join('; '):'';$('eMark').textContent=n?'Mark as not used':'Mark as used now'}
+function edit(id){const x=D.items.find(y=>y.id===id);editing=id;editMarks=x.uses;$('eSite').value=x.site;$('eUser').value=x.user;$('ePw').value=x.pw;$('eErr').textContent='';logView();$('dlg').showModal()}
+$('eGen').onclick=()=>{$('ePw').value=make();$('eErr').textContent=''};$('eMark').onclick=()=>{editMarks=editMarks.length?[]:[Date.now()];logView()};$('eNo').onclick=()=>$('dlg').close();
+$('dlg').onclose=()=>{$('ePw').value='';editing=null};
+$('ed').onsubmit=e=>{e.preventDefault();const id=editing,x=D.items.find(y=>y.id===id),site=clean($('eSite').value),user=$('eUser').value.trim(),pw=$('ePw').value,t=site&&twin(site,user,id),moved=pw!==x.pw;
+ const m=!site?'Enter a site.':t?`${t.site} is already saved${t.user?' for '+t.user:''}.`:moved?pwErr(pw,id):'';if(m)return $('eErr').textContent=m;
+ const uses=moved&&editMarks===x.uses?[]:editMarks;
+ change({...patch(id,y=>({...y,site,user,pw,uses,at:moved?Date.now():y.at})),old:moved?[...D.old,x.pw]:D.old});$('dlg').close();toast(moved?`New ${site} password saved. Change it on the site too.`:'Changes saved.')};
+$('eDel').onclick=()=>{const x=D.items.find(y=>y.id===editing);$('dlg').close();change({...D,items:D.items.filter(y=>y.id!==x.id),old:[...D.old,x.pw]});
+ toast(`Deleted ${x.site}.`,()=>twin(x.site,x.user)?toast(`${x.site} has been saved again since, so the old one was not restored.`):change({...D,items:[...D.items,x],old:D.old.filter(p=>p!==x.pw)}))};
+
+/* locking */
+function gate(msg){D=key=null;shown.clear();env=read();$('dlg').open&&$('dlg').close();$('rows').replaceChildren();$('toast').hidden=true;for(const i of['pw','site','user','master','again','q'])$(i).value='';
+ const has=valid(env);for(const i of['maker','list','lock','wipeAsk'])$(i).hidden=true;$('gate').hidden=$('gateForm').hidden=false;$('againL').hidden=has;$('wipe').hidden=!has;$('restore').hidden=has;
+ $('gateText').textContent=msg||(has?'Your passwords are locked.':'Choose one master password to protect all the others. Nobody can recover it, so pick a long phrase you will remember.');
+ $('gateBtn').textContent=has?'Unlock':'Create my key board';$('gateErr').textContent=''}
+function enter(){$('gate').hidden=true;for(const i of['maker','list','lock'])$(i).hidden=false;$('master').value=$('again').value='';fresh();draw();poke();$('site').focus()}
+function poke(){clearTimeout(idle);if(D)idle=setTimeout(()=>gate('Locked after 5 minutes without activity.'),300000)}
+for(const t of['pointerdown','keydown'])addEventListener(t,poke,true);
+$('lock').onclick=()=>gate();
+$('gateForm').onsubmit=async e=>{e.preventDefault();const p=$('master').value,er=$('gateErr'),e0=read(),has=valid(e0);er.textContent='';
+ if(!has){if(p.length<12)return er.textContent='Use at least 12 characters.';if(p!==$('again').value)return er.textContent='The two passwords don’t match.'}
+ const btn=$('gateBtn'),label=btn.textContent;btn.disabled=true;btn.textContent='Working…';
+ try{const s=has?un64(e0.salt):crypto.getRandomValues(new Uint8Array(16)),k=await derive(p,s,ITER);
+  const d=has?await open(e0,k):{items:[],old:[],dirty:0};
+  key=k;salt=s;env=e0;D=d;enter();if(!has){await persist();navigator.storage?.persist?.().catch(()=>{})}}
+ catch{er.textContent=has?'That master password is not right.':'This browser can’t encrypt here, so nothing was created.'}
+ btn.disabled=false;if(!D)btn.textContent=label};
+$('wipe').onclick=()=>$('wipeAsk').hidden=false;$('wipeNo').onclick=()=>$('wipeAsk').hidden=true;$('wipeYes').onclick=()=>{try{localStorage.removeItem(KEY)}catch{}gate()};
+$('restore').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];$('file').value='';if(!f)return;try{const e=JSON.parse(await f.text());if(!valid(e))throw 0;localStorage.setItem(KEY,JSON.stringify(e));gate('Backup loaded. Unlock it with the master password it was made with.')}catch{$('gateErr').textContent='That file is not a backup from this page.'}};
+addEventListener('storage',async e=>{if(e.key!==KEY||!D)return;const n=read();if(!valid(n)||n.salt!==b64(salt))return gate();try{const d=await open(n,key);if(D){D=d;draw();note()}}catch{gate()}});
+
+/* backup: the same encrypted data, as a file */
+$('backup').onclick=async()=>{const b=$('backup'),before=D;b.disabled=true;try{
+ const text=JSON.stringify(await seal({...D,dirty:0},key,salt)),filename='password-backup.json';let msg='Backup file saved.';
+ if(downloads)await downloads.save({filename,data:text});
+ else if(!window.claude){const a=el('a',{href:URL.createObjectURL(new Blob([text],{type:'application/json'})),download:filename});a.click()}
+ else if(await clip(text))msg='Encrypted backup copied. Paste it into a text file and keep it.';else throw 0;
+ if(D){const left=Math.max(0,D.dirty-before.dirty);D={...D,dirty:left};draw();persist();toast(msg)}}catch{if(D)toast('The backup was not saved.')}b.disabled=false};
+window.claude?.use?.('downloads').then(d=>downloads=d).catch(()=>{});
+gate();
+}
+</script></body></html>
